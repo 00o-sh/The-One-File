@@ -101,7 +101,7 @@ export async function getSessionToken(token: string): Promise<{ type: string; cr
   if (!client || !isConnected) return null;
 
   try {
-    const data = await client.get(`session:${token}`);
+    const data = await client.get(`session:${token}`) as string | null;
     return data ? JSON.parse(data) : null;
   } catch (err: any) {
     console.error("[Redis] Get session token failed:", err.message);
@@ -112,7 +112,7 @@ export async function getSessionToken(token: string): Promise<{ type: string; cr
 export async function consumeSessionToken(token: string): Promise<any | null> {
   if (!client || !isConnected) return null;
   try {
-    const data = await client.getDel(`session:${token}`);
+    const data = await client.getDel(`session:${token}`) as string | null;
     return data ? JSON.parse(data) : null;
   } catch (err: any) {
     console.error("[Redis] Consume session token failed:", err.message);
@@ -167,7 +167,7 @@ export async function getUserPresence(roomId: string, userId: string): Promise<a
   if (!client || !isConnected) return null;
 
   try {
-    const data = await client.get(`presence:${roomId}:${userId}`);
+    const data = await client.get(`presence:${roomId}:${userId}`) as string | null;
     return data ? JSON.parse(data) : null;
   } catch (err: any) {
     console.error("[Redis] Get user presence failed:", err.message);
@@ -177,13 +177,13 @@ export async function getUserPresence(roomId: string, userId: string): Promise<a
 
 async function scanPresenceKeys(roomId: string): Promise<string[]> {
   const pattern = `presence:${escapeGlob(roomId)}:*`;
-  let cursor = 0;
+  let cursor = "0";
   const keys: string[] = [];
   do {
     const reply = await client!.scan(cursor, { MATCH: pattern, COUNT: 200 });
-    cursor = reply.cursor;
+    cursor = String(reply.cursor);
     keys.push(...reply.keys);
-  } while (cursor !== 0);
+  } while (cursor !== "0");
   return keys;
 }
 
@@ -206,7 +206,7 @@ export async function getAllUserPresence(roomId: string): Promise<Map<string, an
   try {
     const keys = await presenceKeysFor(roomId);
     if (keys.length === 0) return result;
-    const values = await client.mGet(keys);
+    const values = await client.mGet(keys) as (string | null)[];
     const stale: string[] = [];
     for (let i = 0; i < keys.length; i++) {
       const userId = keys[i].split(':').slice(2).join(':');
@@ -401,7 +401,7 @@ export async function getCounter(key: string): Promise<number> {
   if (!client || !isConnected) return 0;
 
   try {
-    const value = await client.get(`counter:${key}`);
+    const value = await client.get(`counter:${key}`) as string | null;
     return value ? parseInt(value, 10) : 0;
   } catch (err: any) {
     console.error("[Redis] Get counter failed:", err.message);
@@ -425,7 +425,7 @@ export async function getValue(key: string): Promise<string | null> {
   if (!client || !isConnected) return null;
 
   try {
-    return await client.get(key);
+    return await client.get(key) as string | null;
   } catch (err: any) {
     console.error("[Redis] Get value failed:", err.message);
     return null;
@@ -457,11 +457,11 @@ export async function ping(): Promise<boolean> {
 export async function disconnectRedis(): Promise<void> {
   try {
     if (subscriber) {
-      await subscriber.quit();
+      await subscriber.close();
       subscriber = null;
     }
     if (client) {
-      await client.quit();
+      await client.close();
       client = null;
     }
     isConnected = false;
