@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.10-alpine@sha256:32f1fcccb1523960b254c4f80973bee1a910d60be000a45c20c9129a1efcffee
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
 WORKDIR /app
 RUN apk add --no-cache su-exec iputils bind-tools samba-client avahi-tools net-snmp-tools
 COPY package.json bun.lock ./
